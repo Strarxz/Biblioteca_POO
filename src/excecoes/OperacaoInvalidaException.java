@@ -1,4 +1,4 @@
-package excessoes;
+package excecoes;
 
 public class OperacaoInvalidaException extends Exception {
 

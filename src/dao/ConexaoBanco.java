@@ -5,7 +5,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 
-import excessoes.ErroBancoException;
+import excecoes.ErroBancoException;
 
 public class ConexaoBanco {
 

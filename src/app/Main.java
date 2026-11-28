@@ -1,9 +1,9 @@
 package app;
 
-import excessoes.LimiteEmprestimosException;
-import excessoes.LivroIndisponivelException;
-import excessoes.OperacaoInvalidaException;
-import excessoes.RegistroNaoEncontradoException;
+import excecoes.LimiteEmprestimosException;
+import excecoes.LivroIndisponivelException;
+import excecoes.OperacaoInvalidaException;
+import excecoes.RegistroNaoEncontradoException;
 import modelo.Aluno;
 import modelo.Biblioteca;
 import modelo.Emprestimo;

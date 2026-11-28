@@ -11,9 +11,9 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
-import excessoes.ErroBancoException;
-import excessoes.OperacaoInvalidaException;
-import excessoes.RegistroNaoEncontradoException;
+import excecoes.ErroBancoException;
+import excecoes.OperacaoInvalidaException;
+import excecoes.RegistroNaoEncontradoException;
 
 public class LivroDAO {
 

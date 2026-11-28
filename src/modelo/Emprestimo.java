@@ -3,7 +3,7 @@ package modelo;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
-import excessoes.OperacaoInvalidaException;
+import excecoes.OperacaoInvalidaException;
 
 public class Emprestimo {
 
