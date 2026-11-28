@@ -1,14 +1,14 @@
 package modelo;
 
-import excecoes.LimiteEmprestimosException;
-import excecoes.LivroIndisponivelException;
-import excecoes.OperacaoInvalidaException;
-import excecoes.RegistroNaoEncontradoException;
-
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+
+import excecoes.LimiteEmprestimosException;
+import excecoes.LivroIndisponivelException;
+import excecoes.OperacaoInvalidaException;
+import excecoes.RegistroNaoEncontradoException;
 
 public class Biblioteca {
 
