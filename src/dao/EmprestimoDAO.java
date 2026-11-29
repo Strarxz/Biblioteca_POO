@@ -1,9 +1,10 @@
 package dao;
 
-import modelo.Emprestimo;
-import modelo.Livro;
-import modelo.Usuario;
-
+import excecoes.ErroBancoException;
+import excecoes.LimiteEmprestimosException;
+import excecoes.LivroIndisponivelException;
+import excecoes.OperacaoInvalidaException;
+import excecoes.RegistroNaoEncontradoException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -12,11 +13,9 @@ import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-
-import excecoes.ErroBancoException;
-import excecoes.LivroIndisponivelException;
-import excecoes.OperacaoInvalidaException;
-import excecoes.RegistroNaoEncontradoException;
+import modelo.Emprestimo;
+import modelo.Livro;
+import modelo.Usuario;
 
 public class EmprestimoDAO {
 
@@ -24,7 +23,7 @@ public class EmprestimoDAO {
     private final LivroDAO livroDAO = new LivroDAO();
 
     public Emprestimo registrarEmprestimo(Usuario usuario, Livro livro)
-            throws ErroBancoException, LivroIndisponivelException {
+            throws ErroBancoException, LivroIndisponivelException, LimiteEmprestimosException {
 
         String sqlBaixarEstoque = "UPDATE livro SET quantidade_exemplares = quantidade_exemplares - 1 "
                 + "WHERE id = ? AND quantidade_exemplares > 0";
@@ -36,6 +35,11 @@ public class EmprestimoDAO {
         Emprestimo novo = new Emprestimo(0, usuario, livro, hoje);
 
         try (Connection c = ConexaoBanco.getConexao()) {
+            if (contarAbertos(c, usuario.getId()) >= usuario.getLimiteEmprestimos()) {
+                throw new LimiteEmprestimosException(usuario.getNome() + " já atingiu o limite de "
+                        + usuario.getLimiteEmprestimos() + " empréstimos ao mesmo tempo.");
+            }
+
             c.setAutoCommit(false);
 
             try {
@@ -145,5 +149,17 @@ public class EmprestimoDAO {
         }
 
         return abertos;
+    }
+
+    private int contarAbertos(Connection c, int usuarioId) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM emprestimo WHERE usuario_id = ? AND status = ?";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, usuarioId);
+            ps.setString(2, Emprestimo.ABERTO);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        }
     }
 }
