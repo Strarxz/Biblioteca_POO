@@ -116,6 +116,33 @@ public class PainelEmprestimos extends JPanel implements Atualizavel {
     }
 
     private void devolver() {
-        Mensagens.aviso(this, "Esta parte ainda vai ser feita.");
+        int linha = tabela.getSelectedRow();
+        if (linha < 0) {
+            Mensagens.aviso(this, "Clique em um empréstimo da tabela para devolver.");
+            return;
+        }
+        Emprestimo emprestimo = modelo.getEmprestimo(tabela.convertRowIndexToModel(linha));
+        try {
+            LocalDate data = Formatos.lerData(campoDataDevolucao.getText());
+            if (data.isBefore(emprestimo.getDataEmprestimo())) {
+                Mensagens.aviso(this, "A data da devolução não pode ser anterior à data do empréstimo ("
+                        + Formatos.data(emprestimo.getDataEmprestimo()) + ").");
+                return;
+            }
+            double multa = emprestimoDAO.registrarDevolucao(emprestimo, data);
+            long diasAtraso = ChronoUnit.DAYS.between(emprestimo.getDataDevolucaoPrevista(), data);
+            if (multa > 0) {
+                Mensagens.aviso(this, "Devolução registrada com " + diasAtraso + " dia(s) de atraso.\n"
+                        + "Multa: " + Formatos.dinheiro(multa) + " ("
+                        + Formatos.dinheiro(emprestimo.getUsuario().getTaxaMultaDiaria()) + " por dia).");
+            } else {
+                Mensagens.info(this, "Devolução registrada no prazo. Sem multa.");
+            }
+            atualizar();
+        } catch (IllegalArgumentException | OperacaoInvalidaException e) {
+            Mensagens.aviso(this, e.getMessage());
+        } catch (ErroBancoException e) {
+            Mensagens.erro(this, e.getMessage());
+        }
     }
 }
