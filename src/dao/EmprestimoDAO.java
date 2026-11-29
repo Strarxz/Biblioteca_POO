@@ -116,12 +116,27 @@ public class EmprestimoDAO {
     }
     
     public List<Emprestimo> listarAbertos() throws ErroBancoException {
-        List<Emprestimo> abertos = new ArrayList<>();
-        String sql = "SELECT * FROM emprestimo WHERE status = ? ORDER BY id";
+        return consultar("SELECT * FROM emprestimo WHERE status = ? ORDER BY data_prevista, id",
+                Emprestimo.ABERTO);
+    }
+
+    public List<Emprestimo> listarTodos() throws ErroBancoException {
+        return consultar("SELECT * FROM emprestimo ORDER BY id");
+    }
+
+    public List<Emprestimo> listarPorPeriodo(LocalDate inicio, LocalDate fim) throws ErroBancoException {
+        return consultar("SELECT * FROM emprestimo WHERE data_emprestimo BETWEEN ? AND ? "
+                + "ORDER BY data_emprestimo, id", inicio.toString(), fim.toString());
+    }
+
+    private List<Emprestimo> consultar(String sql, Object... parametros) throws ErroBancoException {
+        List<Emprestimo> emprestimos = new ArrayList<>();
 
         try (Connection c = ConexaoBanco.getConexao();
              PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, Emprestimo.ABERTO);
+            for (int i = 0; i < parametros.length; i++) {
+                ps.setObject(i + 1, parametros[i]);
+            }
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -133,7 +148,7 @@ public class EmprestimoDAO {
                     String dataDevTexto = rs.getString("data_devolucao");
                     LocalDate dataDev = (dataDevTexto != null) ? LocalDate.parse(dataDevTexto) : null;
 
-                    abertos.add(new Emprestimo(
+                    emprestimos.add(new Emprestimo(
                             rs.getInt("id"),
                             usuario,
                             livro,
@@ -145,10 +160,10 @@ public class EmprestimoDAO {
                 }
             }
         } catch (SQLException | RegistroNaoEncontradoException e) {
-            throw new ErroBancoException("Erro ao listar empréstimos em aberto.", e);
+            throw new ErroBancoException("Erro ao consultar os empréstimos.", e);
         }
 
-        return abertos;
+        return emprestimos;
     }
 
     private int contarAbertos(Connection c, int usuarioId) throws SQLException {
