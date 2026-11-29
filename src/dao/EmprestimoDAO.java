@@ -23,7 +23,7 @@ public class EmprestimoDAO {
     private final LivroDAO livroDAO = new LivroDAO();
 
     public Emprestimo registrarEmprestimo(Usuario usuario, Livro livro)
-            throws ErroBancoException, LivroIndisponivelException, LimiteEmprestimosException {
+            throws ErroBancoException, LivroIndisponivelException, LimiteEmprestimosException, OperacaoInvalidaException {
 
         String sqlBaixarEstoque = "UPDATE livro SET quantidade_exemplares = quantidade_exemplares - 1 "
                 + "WHERE id = ? AND quantidade_exemplares > 0";
@@ -38,6 +38,11 @@ public class EmprestimoDAO {
             if (contarAbertos(c, usuario.getId()) >= usuario.getLimiteEmprestimos()) {
                 throw new LimiteEmprestimosException(usuario.getNome() + " já atingiu o limite de "
                         + usuario.getLimiteEmprestimos() + " empréstimos ao mesmo tempo.");
+            }
+
+            if (temEmprestimoAtrasado(c, usuario.getId(), hoje)) {
+                throw new OperacaoInvalidaException(usuario.getNome()
+                        + " tem empréstimo atrasado (multa pendente) e não pode pegar outro livro.");
             }
 
             c.setAutoCommit(false);
@@ -174,6 +179,19 @@ public class EmprestimoDAO {
             try (ResultSet rs = ps.executeQuery()) {
                 rs.next();
                 return rs.getInt(1);
+            }
+        }
+    }
+
+    private boolean temEmprestimoAtrasado(Connection c, int usuarioId, LocalDate hoje) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM emprestimo WHERE usuario_id = ? AND status = ? AND data_prevista < ?";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, usuarioId);
+            ps.setString(2, Emprestimo.ABERTO);
+            ps.setString(3, hoje.toString());
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1) > 0;
             }
         }
     }
