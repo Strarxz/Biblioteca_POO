@@ -89,8 +89,23 @@ public class PainelUsuarios extends JPanel implements Atualizavel {
         	}
     	}
     	private void editar() {
-        	Mensagens.aviso(this, "Esta parte ainda vai ser feita.");
-    	}
+            if (selecionado == null) {
+                Mensagens.aviso(this, "Clique em um usuário da tabela para editar.");
+                return;
+            }
+            try {
+                selecionado.setNome(lerNome());
+                selecionado.setMatricula(lerMatricula());
+                usuarioDAO.editar(selecionado);
+                Mensagens.info(this, "Usuário atualizado.");
+                limparFormulario();
+                atualizar();
+            } catch (IllegalArgumentException e) {
+                Mensagens.aviso(this, e.getMessage());
+            } catch (ErroBancoException | RegistroNaoEncontradoException e) {
+                Mensagens.erro(this, e.getMessage());
+            }
+        }
     	private void remover() {
         	Mensagens.aviso(this, "Esta parte ainda vai ser feita.");
     	}
