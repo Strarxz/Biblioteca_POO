@@ -136,8 +136,23 @@ public class PainelLivros extends JPanel implements Atualizavel {
             Mensagens.erro(this, e.getMessage());
         }
     }
-    private void buscar() {
-        Mensagens.aviso(this, "Esta parte ainda vai ser feita.");
+       private void buscar() {
+        String titulo = buscaTitulo.getText().trim();
+        String autor = buscaAutor.getText().trim();
+        try {
+            List<Livro> resultado;
+            if (autor.isEmpty()) {
+                resultado = livroDAO.buscar(titulo);
+            } else {
+                resultado = livroDAO.buscar(titulo, autor);
+            }
+            mostrar(resultado);
+            if (resultado.isEmpty()) {
+                Mensagens.aviso(this, "Nenhum livro encontrado.");
+            }
+        } catch (ErroBancoException e) {
+            Mensagens.erro(this, e.getMessage());
+        }
     }
     private void mostrar(List<Livro> livros) {
         tabela.clearSelection();
