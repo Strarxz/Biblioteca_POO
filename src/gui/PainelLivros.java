@@ -117,8 +117,24 @@ public class PainelLivros extends JPanel implements Atualizavel {
             Mensagens.erro(this, e.getMessage());
         }
     }
-    private void remover() {
-        Mensagens.aviso(this, "Esta parte ainda vai ser feita.");
+       private void remover() {
+        if (selecionado == null) {
+            Mensagens.aviso(this, "Clique em um livro da tabela para remover.");
+          return;
+        }
+        if (!Mensagens.confirmar(this, "Remover o livro \"" + selecionado.getTitulo() + "\"?")) {
+            return;
+        }
+        try {
+            livroDAO.remover(selecionado.getId());
+            Mensagens.info(this, "Livro removido.");
+            limparFormulario();
+            atualizar();
+        } catch (OperacaoInvalidaException e) {
+            Mensagens.aviso(this, e.getMessage());
+        } catch (ErroBancoException | RegistroNaoEncontradoException e) {
+            Mensagens.erro(this, e.getMessage());
+        }
     }
     private void buscar() {
         Mensagens.aviso(this, "Esta parte ainda vai ser feita.");
