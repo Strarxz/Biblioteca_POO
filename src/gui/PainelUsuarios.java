@@ -107,9 +107,25 @@ public class PainelUsuarios extends JPanel implements Atualizavel {
             }
         }
     	private void remover() {
-        	Mensagens.aviso(this, "Esta parte ainda vai ser feita.");
-    	}
-   	private Usuario lerFormulario(int id) {
+            if (selecionado == null) {
+                Mensagens.aviso(this, "Clique em um usuário da tabela para remover.");
+                return;
+            }
+            if (!Mensagens.confirmar(this, "Remover " + selecionado.getNome() + "?")) {
+                return;
+            }
+            try {
+                usuarioDAO.remover(selecionado.getId());
+                Mensagens.info(this, "Usuário removido.");
+                limparFormulario();
+                atualizar();
+            } catch (OperacaoInvalidaException e) {
+                Mensagens.aviso(this, e.getMessage());
+            } catch (ErroBancoException | RegistroNaoEncontradoException e) {
+                Mensagens.erro(this, e.getMessage());
+            }
+        }
+   	    private Usuario lerFormulario(int id) {
         	String nome = lerNome();
         	String matricula = lerMatricula();
         	if (PROFESSOR.equals(comboTipo.getSelectedItem())) {
