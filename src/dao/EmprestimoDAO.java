@@ -1,9 +1,10 @@
 package dao;
 
-import modelo.Emprestimo;
-import modelo.Livro;
-import modelo.Usuario;
-
+import excecoes.ErroBancoException;
+import excecoes.LimiteEmprestimosException;
+import excecoes.LivroIndisponivelException;
+import excecoes.OperacaoInvalidaException;
+import excecoes.RegistroNaoEncontradoException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -12,11 +13,9 @@ import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-
-import excecoes.ErroBancoException;
-import excecoes.LivroIndisponivelException;
-import excecoes.OperacaoInvalidaException;
-import excecoes.RegistroNaoEncontradoException;
+import modelo.Emprestimo;
+import modelo.Livro;
+import modelo.Usuario;
 
 public class EmprestimoDAO {
 
@@ -24,7 +23,7 @@ public class EmprestimoDAO {
     private final LivroDAO livroDAO = new LivroDAO();
 
     public Emprestimo registrarEmprestimo(Usuario usuario, Livro livro)
-            throws ErroBancoException, LivroIndisponivelException {
+            throws ErroBancoException, LivroIndisponivelException, LimiteEmprestimosException, OperacaoInvalidaException {
 
         String sqlBaixarEstoque = "UPDATE livro SET quantidade_exemplares = quantidade_exemplares - 1 "
                 + "WHERE id = ? AND quantidade_exemplares > 0";
@@ -36,6 +35,16 @@ public class EmprestimoDAO {
         Emprestimo novo = new Emprestimo(0, usuario, livro, hoje);
 
         try (Connection c = ConexaoBanco.getConexao()) {
+            if (contarAbertos(c, usuario.getId()) >= usuario.getLimiteEmprestimos()) {
+                throw new LimiteEmprestimosException(usuario.getNome() + " já atingiu o limite de "
+                        + usuario.getLimiteEmprestimos() + " empréstimos ao mesmo tempo.");
+            }
+
+            if (temEmprestimoAtrasado(c, usuario.getId(), hoje)) {
+                throw new OperacaoInvalidaException(usuario.getNome()
+                        + " tem empréstimo atrasado (multa pendente) e não pode pegar outro livro.");
+            }
+
             c.setAutoCommit(false);
 
             try {
@@ -112,12 +121,27 @@ public class EmprestimoDAO {
     }
     
     public List<Emprestimo> listarAbertos() throws ErroBancoException {
-        List<Emprestimo> abertos = new ArrayList<>();
-        String sql = "SELECT * FROM emprestimo WHERE status = ? ORDER BY id";
+        return consultar("SELECT * FROM emprestimo WHERE status = ? ORDER BY data_prevista, id",
+                Emprestimo.ABERTO);
+    }
+
+    public List<Emprestimo> listarTodos() throws ErroBancoException {
+        return consultar("SELECT * FROM emprestimo ORDER BY id");
+    }
+
+    public List<Emprestimo> listarPorPeriodo(LocalDate inicio, LocalDate fim) throws ErroBancoException {
+        return consultar("SELECT * FROM emprestimo WHERE data_emprestimo BETWEEN ? AND ? "
+                + "ORDER BY data_emprestimo, id", inicio.toString(), fim.toString());
+    }
+
+    private List<Emprestimo> consultar(String sql, Object... parametros) throws ErroBancoException {
+        List<Emprestimo> emprestimos = new ArrayList<>();
 
         try (Connection c = ConexaoBanco.getConexao();
              PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, Emprestimo.ABERTO);
+            for (int i = 0; i < parametros.length; i++) {
+                ps.setObject(i + 1, parametros[i]);
+            }
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -129,7 +153,7 @@ public class EmprestimoDAO {
                     String dataDevTexto = rs.getString("data_devolucao");
                     LocalDate dataDev = (dataDevTexto != null) ? LocalDate.parse(dataDevTexto) : null;
 
-                    abertos.add(new Emprestimo(
+                    emprestimos.add(new Emprestimo(
                             rs.getInt("id"),
                             usuario,
                             livro,
@@ -141,9 +165,34 @@ public class EmprestimoDAO {
                 }
             }
         } catch (SQLException | RegistroNaoEncontradoException e) {
-            throw new ErroBancoException("Erro ao listar empréstimos em aberto.", e);
+            throw new ErroBancoException("Erro ao consultar os empréstimos.", e);
         }
 
-        return abertos;
+        return emprestimos;
+    }
+
+    private int contarAbertos(Connection c, int usuarioId) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM emprestimo WHERE usuario_id = ? AND status = ?";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, usuarioId);
+            ps.setString(2, Emprestimo.ABERTO);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        }
+    }
+
+    private boolean temEmprestimoAtrasado(Connection c, int usuarioId, LocalDate hoje) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM emprestimo WHERE usuario_id = ? AND status = ? AND data_prevista < ?";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, usuarioId);
+            ps.setString(2, Emprestimo.ABERTO);
+            ps.setString(3, hoje.toString());
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1) > 0;
+            }
+        }
     }
 }
