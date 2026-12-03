@@ -12,7 +12,7 @@ public class RelatorioCSV {
     private static final String CABECALHO = "id;usuario;tipo;matricula;livro;autor;data_emprestimo;" + "data_prevista;data_devolucao;status;multa";
             public void gerar(List<Emprestimo> emprestimos, Path destino) throws IOException {
                 try (PrintWriter saida = new PrintWriter(Files.newBufferedWriter(destino, StandardCharsets.UTF_8))) {
-                    saida.print(' ');
+                    saida.print((char) 0xFEFF);
                     saida.println(CABECALHO);
                     for (Emprestimo e : emprestimos) {
                         saida.println(linha(e));
