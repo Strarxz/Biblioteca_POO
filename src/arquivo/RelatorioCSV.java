@@ -37,7 +37,7 @@ public class RelatorioCSV {
             private String campo(String texto) {
                 if (texto == null) {
                 return "";
-            }
+                }
                 if (texto.contains(SEPARADOR) || texto.contains("\"") || texto.contains("\n")) {
                 return "\"" + texto.replace("\"", "\"\"") + "\"";
             }
