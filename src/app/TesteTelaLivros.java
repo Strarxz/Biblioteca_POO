@@ -7,7 +7,7 @@ import excecoes.ErroBancoException;
 public class TesteTelaLivros {
 	public static void main(String[] args) throws ErroBancoException {
 		ConexaoBanco.criarTabelas();
-	SwingUtilities.invokeLater(() -> {
+		SwingUtilities.invokeLater(() -> {
 		JFrame janela = new JFrame("Teste - Livros");
 		janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 		janela.add(new PainelLivros());
