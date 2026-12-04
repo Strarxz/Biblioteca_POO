@@ -17,8 +17,8 @@ public class TesteUsuarioDAO {
             UsuarioDAO dao = new UsuarioDAO();
 
             System.out.println("=== CADASTRO (RF1.2) ===");
-            Usuario ana = dao.salvar(new Aluno(0, "Ana", "2024001"));
-            Usuario carlos = dao.salvar(new Professor(0, "Carlos", "P001"));
+            Usuario ana = dao.salvar(new Aluno(0, "Ana", "TU-001"));
+            Usuario carlos = dao.salvar(new Professor(0, "Carlos", "TU-002"));
             System.out.println("Salvos: " + ana + " | " + carlos);
 
             System.out.println("\n=== LISTAGEM: VOLTA COMO ALUNO OU PROFESSOR ===");

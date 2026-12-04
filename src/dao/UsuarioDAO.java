@@ -15,7 +15,9 @@ import java.util.List;
 
 import excecoes.ErroBancoException;
 import excecoes.OperacaoInvalidaException;
+import excecoes.RegistroDuplicadoException;
 import excecoes.RegistroNaoEncontradoException;
+import modelo.Validador;
 
 public class UsuarioDAO {
 
@@ -23,22 +25,29 @@ public class UsuarioDAO {
     private static final String PROFESSOR = "PROFESSOR";
 
     public Usuario salvar(Usuario usuario) throws ErroBancoException {
+        
+        String nome = Validador.nome(usuario.getNome(), "nome");
+        String matricula = Validador.matricula(usuario.getMatricula());
+
         String sql = "INSERT INTO usuario (nome, matricula, tipo) VALUES (?, ?, ?)";
 
-        try (Connection c = ConexaoBanco.getConexao();
-             PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            ps.setString(1, usuario.getNome());
-            ps.setString(2, usuario.getMatricula());
-            ps.setString(3, tipoDe(usuario));
-            ps.executeUpdate();
+        try (Connection c = ConexaoBanco.getConexao()) {
+            garantirMatriculaLivre(c, matricula, 0);
 
-            try (ResultSet chaves = ps.getGeneratedKeys()) {
-                chaves.next();
-                int id = chaves.getInt(1);
-                return criarUsuario(id, usuario.getNome(), usuario.getMatricula(), tipoDe(usuario));
+            try (PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+                ps.setString(1, nome);
+                ps.setString(2, matricula);
+                ps.setString(3, tipoDe(usuario));
+                ps.executeUpdate();
+
+                try (ResultSet chaves = ps.getGeneratedKeys()) {
+                    chaves.next();
+                    int id = chaves.getInt(1);
+                    return criarUsuario(id, nome, matricula, tipoDe(usuario));
+                }
             }
         } catch (SQLException e) {
-            throw new ErroBancoException("Erro ao salvar o usuário.", e);
+            throw traduzir(e, matricula, "Erro ao salvar o usuário.");
         }
     }
 
@@ -55,19 +64,26 @@ public class UsuarioDAO {
     }
 
     public void editar(Usuario usuario) throws ErroBancoException, RegistroNaoEncontradoException {
+        String nome = Validador.nome(usuario.getNome(), "nome");
+        String matricula = Validador.matricula(usuario.getMatricula());
+
         String sql = "UPDATE usuario SET nome = ?, matricula = ? WHERE id = ?";
 
-        try (Connection c = ConexaoBanco.getConexao();
-             PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, usuario.getNome());
-            ps.setString(2, usuario.getMatricula());
-            ps.setInt(3, usuario.getId());
+        try (Connection c = ConexaoBanco.getConexao()) {
+            
+            garantirMatriculaLivre(c, matricula, usuario.getId());
 
-            if (ps.executeUpdate() == 0) {
-                throw new RegistroNaoEncontradoException("Não existe usuário com o id " + usuario.getId() + ".");
+            try (PreparedStatement ps = c.prepareStatement(sql)) {
+                ps.setString(1, nome);
+                ps.setString(2, matricula);
+                ps.setInt(3, usuario.getId());
+
+                if (ps.executeUpdate() == 0) {
+                    throw new RegistroNaoEncontradoException("Não existe usuário com o id " + usuario.getId() + ".");
+                }
             }
         } catch (SQLException e) {
-            throw new ErroBancoException("Erro ao editar o usuário.", e);
+            throw traduzir(e, matricula, "Erro ao editar o usuário.");
         }
     }
 
@@ -95,12 +111,43 @@ public class UsuarioDAO {
         }
     }
 
-    // Converte o objeto no texto gravado na coluna "tipo".
+    
+    private void garantirMatriculaLivre(Connection c, String matricula, int idIgnorado)
+            throws SQLException, RegistroDuplicadoException {
+        String sql = "SELECT nome, tipo FROM usuario WHERE matricula COLLATE NOCASE = ? AND id <> ?";
+
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, matricula);
+            ps.setInt(2, idIgnorado);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    throw new RegistroDuplicadoException(mensagemDuplicada(matricula, rs.getString("nome"),
+                            rs.getString("tipo")));
+                }
+            }
+        }
+    }
+
+    private String mensagemDuplicada(String matricula, String nome, String tipo) {
+        String quem = (nome == null) ? "" : " (" + nome + ", " + tipo.toLowerCase() + ")";
+        return "A matrícula " + matricula + " já está cadastrada" + quem + ".";
+    }
+
+    
+    private ErroBancoException traduzir(SQLException e, String matricula, String mensagemPadrao) {
+        String detalhe = e.getMessage();
+        if (detalhe != null && detalhe.contains("UNIQUE constraint failed")) {
+            return new RegistroDuplicadoException("A matrícula " + matricula + " já está cadastrada.", e);
+        }
+        return new ErroBancoException(mensagemPadrao, e);
+    }
+
+    
     private String tipoDe(Usuario usuario) {
         return (usuario instanceof Professor) ? PROFESSOR : ALUNO;
     }
 
-    // Converte o texto da coluna "tipo" de volta no objeto certo: Aluno ou Professor.
+    
     private Usuario criarUsuario(int id, String nome, String matricula, String tipo) {
         if (tipo.equals(PROFESSOR)) {
             return new Professor(id, nome, matricula);

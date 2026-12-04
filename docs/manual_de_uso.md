@@ -7,7 +7,7 @@ A janela tem cinco abas. Quando algo dá errado, aparece uma caixa de mensagem e
 
 ![Tela de livros](tela_livros.png)
 
-- **Cadastrar:** preencha Título, Autor, ISBN e Quantidade de exemplares e clique em **Cadastrar**.
+- **Cadastrar:** preencha Título, Autor, ISBN e Quantidade de exemplares e clique em **Cadastrar**. O autor não pode ter números nem caracteres especiais (só letras, espaços e travessão); o título aceita números e símbolos (até 150 caracteres); a quantidade vai de 0 a 9999.
 - **Editar:** clique no livro na tabela (os dados sobem para o formulário), mude o que quiser e clique em **Salvar alterações**.
 - **Remover:** clique no livro e em **Remover**. Livro emprestado ou com histórico de empréstimos não pode ser removido (RN1.5).
 - **Buscar:** digite parte do título e, se quiser, parte do autor, e clique em **Buscar**. **Mostrar todos** volta a lista completa.
@@ -19,6 +19,8 @@ A janela tem cinco abas. Quando algo dá errado, aparece uma caixa de mensagem e
 - **Cadastrar:** preencha Nome e Matrícula, escolha **Aluno** ou **Professor** e clique em **Cadastrar**.
 - A tabela mostra o prazo, o limite e a multa de cada tipo: aluno 7 dias, 3 livros e R$ 1,00 por dia; professor 15 dias, 5 livros e R$ 0,50 por dia.
 - **Editar** e **Remover** funcionam como na aba Livros. O tipo não pode ser trocado depois do cadastro.
+- **Matrícula única:** não é possível cadastrar dois usuários (aluno ou professor) com a mesma matrícula, nem trocar a matrícula de alguém para a de outra pessoa. A matrícula aceita letras sem acento, números e hífen, sem espaços (até 20 caracteres).
+- **Nomes:** o nome do aluno, do professor e do autor aceita apenas letras (com acento), espaços e travessão (-). Números e outros caracteres especiais são recusados com uma mensagem (até 100 caracteres).
 
 ## Aba Empréstimos e devoluções (RF1.3 e RF1.4)
 

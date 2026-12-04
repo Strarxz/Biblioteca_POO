@@ -28,7 +28,8 @@ public class TesteFinal {
                 System.out.println("=== 1ª EXECUÇÃO: CADASTRO E EMPRÉSTIMO ===");
 
                 Livro livro = livroDAO.salvar(new Livro(0, "Dom Casmurro", "Machado de Assis", "978-85-359-0277-5", 2));
-                Usuario aluna = usuarioDAO.salvar(new Aluno(0, "Ana", "2024001"));
+                
+                Usuario aluna = usuarioDAO.salvar(new Aluno(0, "Ana", "TF-" + System.currentTimeMillis()));
 
                 System.out.println("Livro cadastrado: " + livro);
                 System.out.println("Usuário cadastrado: " + aluna);

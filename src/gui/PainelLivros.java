@@ -16,6 +16,7 @@ import javax.swing.ListSelectionModel;
 import excecoes.ErroBancoException;
 import excecoes.OperacaoInvalidaException;
 import excecoes.RegistroNaoEncontradoException;
+import modelo.Validador;
 public class PainelLivros extends JPanel implements Atualizavel {
     private final LivroDAO livroDAO = new LivroDAO();
     private final ModeloTabelaLivros modelo = new ModeloTabelaLivros();
@@ -159,16 +160,11 @@ public class PainelLivros extends JPanel implements Atualizavel {
         modelo.setLivros(livros);
            }
     private Livro lerFormulario(int id) {
-        String titulo = campoTitulo.getText().trim();
-        String autor = campoAutor.getText().trim();
+        String titulo = Validador.titulo(campoTitulo.getText());
+        String autor = Validador.nomeAutor(campoAutor.getText());
         String isbn = campoIsbn.getText().trim();
-        if (titulo.isEmpty() || autor.isEmpty()) {
-            throw new IllegalArgumentException("Preencha o título e o autor.");
-        }
         int quantidade = Formatos.lerInteiro(campoQuantidade.getText(), "Quantidade de exemplares");
-        if (quantidade < 0) {
-            throw new IllegalArgumentException("A quantidade de exemplares não pode ser negativa.");
-        }
+        Validador.exemplares(quantidade);
         return new Livro(id, titulo, autor, isbn, quantidade);
     }
     private void preencherFormulario() {

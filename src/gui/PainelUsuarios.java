@@ -17,7 +17,9 @@ import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import excecoes.ErroBancoException;
 import excecoes.OperacaoInvalidaException;
+import excecoes.RegistroDuplicadoException;
 import excecoes.RegistroNaoEncontradoException;
+import modelo.Validador;
 
 public class PainelUsuarios extends JPanel implements Atualizavel {
 	private static final String ALUNO = "Aluno";
@@ -84,6 +86,8 @@ public class PainelUsuarios extends JPanel implements Atualizavel {
 	            	atualizar();
         	} catch (IllegalArgumentException e) {
             	Mensagens.aviso(this, e.getMessage());
+        	} catch (RegistroDuplicadoException e) {
+            	Mensagens.aviso(this, e.getMessage());
         	} catch (ErroBancoException e) {
             	Mensagens.erro(this, e.getMessage());
         	}
@@ -94,13 +98,17 @@ public class PainelUsuarios extends JPanel implements Atualizavel {
                 return;
             }
             try {
-                selecionado.setNome(lerNome());
-                selecionado.setMatricula(lerMatricula());
-                usuarioDAO.editar(selecionado);
+                
+                Usuario alterado = (selecionado instanceof Professor)
+                        ? new Professor(selecionado.getId(), lerNome(), lerMatricula())
+                        : new Aluno(selecionado.getId(), lerNome(), lerMatricula());
+                usuarioDAO.editar(alterado);
                 Mensagens.info(this, "Usuário atualizado.");
                 limparFormulario();
                 atualizar();
             } catch (IllegalArgumentException e) {
+                Mensagens.aviso(this, e.getMessage());
+            } catch (RegistroDuplicadoException e) {
                 Mensagens.aviso(this, e.getMessage());
             } catch (ErroBancoException | RegistroNaoEncontradoException e) {
                 Mensagens.erro(this, e.getMessage());
@@ -134,18 +142,10 @@ public class PainelUsuarios extends JPanel implements Atualizavel {
         	return new Aluno(id, nome, matricula);
     	}
     	private String lerNome() {
-        	String nome = campoNome.getText().trim();
-        	if (nome.isEmpty()) {
-            		throw new IllegalArgumentException("Preencha o nome.");
-        	}
-        	return nome;
+        	return Validador.nome(campoNome.getText(), "nome");
     	}
     	private String lerMatricula() {
-        	String matricula = campoMatricula.getText().trim();
-        	if (matricula.isEmpty()) {
-            		throw new IllegalArgumentException("Preencha a matrícula.");
-        	}
-        	return matricula;
+        	return Validador.matricula(campoMatricula.getText());
     	}
     	private void preencherFormulario() {
         	int linha = tabela.getSelectedRow();

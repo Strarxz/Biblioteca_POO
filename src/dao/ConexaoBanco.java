@@ -53,6 +53,14 @@ public class ConexaoBanco {
             st.execute(usuario);
             st.execute(livro);
             st.execute(emprestimo);
+
+
+            try {
+                st.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_usuario_matricula "
+                        + "ON usuario (matricula COLLATE NOCASE)");
+            } catch (SQLException e) {
+                System.out.println("Aviso: há matrículas repetidas no banco; corrija-as para ativar o índice único.");
+            }
         } catch (SQLException e) {
             throw new ErroBancoException("Erro ao criar as tabelas.", e);
         }

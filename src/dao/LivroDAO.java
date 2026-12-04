@@ -14,25 +14,30 @@ import java.util.List;
 import excecoes.ErroBancoException;
 import excecoes.OperacaoInvalidaException;
 import excecoes.RegistroNaoEncontradoException;
+import modelo.Validador;
 
 public class LivroDAO {
 
     public Livro salvar(Livro livro) throws ErroBancoException {
+        
+        String titulo = Validador.titulo(livro.getTitulo());
+        String autor = Validador.nomeAutor(livro.getAutor());
+        int quantidade = Validador.exemplares(livro.getQuantidadeExemplares());
+
         String sql = "INSERT INTO livro (titulo, autor, isbn, quantidade_exemplares) VALUES (?, ?, ?, ?)";
 
         try (Connection c = ConexaoBanco.getConexao();
              PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            ps.setString(1, livro.getTitulo());
-            ps.setString(2, livro.getAutor());
+            ps.setString(1, titulo);
+            ps.setString(2, autor);
             ps.setString(3, livro.getIsbn());
-            ps.setInt(4, livro.getQuantidadeExemplares());
+            ps.setInt(4, quantidade);
             ps.executeUpdate();
 
             try (ResultSet chaves = ps.getGeneratedKeys()) {
                 chaves.next();
                 int id = chaves.getInt(1);
-                return new Livro(id, livro.getTitulo(), livro.getAutor(), livro.getIsbn(),
-                        livro.getQuantidadeExemplares());
+                return new Livro(id, titulo, autor, livro.getIsbn(), quantidade);
             }
         } catch (SQLException e) {
             throw new ErroBancoException("Erro ao salvar o livro.", e);
@@ -62,14 +67,18 @@ public class LivroDAO {
     }
 
     public void editar(Livro livro) throws ErroBancoException, RegistroNaoEncontradoException {
+        String titulo = Validador.titulo(livro.getTitulo());
+        String autor = Validador.nomeAutor(livro.getAutor());
+        int quantidade = Validador.exemplares(livro.getQuantidadeExemplares());
+
         String sql = "UPDATE livro SET titulo = ?, autor = ?, isbn = ?, quantidade_exemplares = ? WHERE id = ?";
 
         try (Connection c = ConexaoBanco.getConexao();
              PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, livro.getTitulo());
-            ps.setString(2, livro.getAutor());
+            ps.setString(1, titulo);
+            ps.setString(2, autor);
             ps.setString(3, livro.getIsbn());
-            ps.setInt(4, livro.getQuantidadeExemplares());
+            ps.setInt(4, quantidade);
             ps.setInt(5, livro.getId());
 
             if (ps.executeUpdate() == 0) {
